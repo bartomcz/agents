@@ -1,0 +1,46 @@
+services:
+  asterisk:
+    build: ./asterisk
+    container_name: asterisk
+    network_mode: host
+    environment:
+      AI_AGENT_URL: http://127.0.0.1:8080
+      HALONET_USERNAME: ${HALONET_USERNAME}
+      HALONET_PASSWORD: ${HALONET_PASSWORD}
+      ASTERISK_EXTERNAL_IP: ${ASTERISK_EXTERNAL_IP:-}
+      ASTERISK_EXTERNAL_MEDIA_ADDRESS: ${ASTERISK_EXTERNAL_MEDIA_ADDRESS:-}
+      ASTERISK_EXTERNAL_SIGNALING_ADDRESS: ${ASTERISK_EXTERNAL_SIGNALING_ADDRESS:-}
+      ASTERISK_EXTERNAL_SIGNALING_PORT: ${ASTERISK_EXTERNAL_SIGNALING_PORT:-}
+      ASTERISK_LOCAL_NET: ${ASTERISK_LOCAL_NET:-}
+      ASTERISK_RTP_KEEPALIVE: ${ASTERISK_RTP_KEEPALIVE:-5}
+      ASTERISK_RTP_START: ${ASTERISK_RTP_START:-10000}
+      ASTERISK_RTP_END: ${ASTERISK_RTP_END:-10100}
+    volumes:
+      - ./asterisk/pjsip.conf.template:/etc/asterisk/pjsip.conf.template:ro
+      - ./asterisk/rtp.conf.template:/etc/asterisk/rtp.conf.template:ro
+      - ./asterisk/extensions.conf:/etc/asterisk/extensions.conf
+      - ./asterisk/agi-bin:/var/lib/asterisk/agi-bin
+      - ./asterisk/sounds/ai:/var/lib/asterisk/sounds/ai
+      - ./asterisk/cdr-csv:/var/log/asterisk/cdr-csv
+    restart: unless-stopped
+
+  ai-agent:
+    build: ./ai-agent
+    container_name: ai-agent
+    ports:
+      - "127.0.0.1:9092:9092"
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_REALTIME_MODEL: ${OPENAI_REALTIME_MODEL:-gpt-realtime-2}
+      OPENAI_REALTIME_VOICE: ${OPENAI_REALTIME_VOICE:-marin}
+      INITIAL_GREETING: ${INITIAL_GREETING:-Hello, this is your AI assistant. How can I help?}
+      PLAYBACK_PREBUFFER_MS: ${PLAYBACK_PREBUFFER_MS:-300}
+      DEBUG_AUDIO: ${DEBUG_AUDIO:-1}
+      OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-gpt-4o-mini}
+      OPENAI_TRANSCRIBE_MODEL: ${OPENAI_TRANSCRIBE_MODEL:-gpt-4o-mini-transcribe}
+      OPENAI_TTS_MODEL: ${OPENAI_TTS_MODEL:-gpt-4o-mini-tts}
+      OPENAI_TTS_VOICE: ${OPENAI_TTS_VOICE:-alloy}
+      ASTERISK_SOUNDS_DIR: /var/lib/asterisk/sounds
+    volumes:
+      - ./asterisk/sounds/ai:/var/lib/asterisk/sounds/ai
+    restart: unless-stopped

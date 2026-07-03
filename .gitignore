@@ -1,0 +1,5 @@
+.env
+node_modules/
+realtime-web/node_modules/
+asterisk/pjsip.conf
+asterisk/sounds/ai/*.wav

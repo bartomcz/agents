@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OpenAI Realtime Voice Demo</title>
+  </head>
+  <body>
+    <button id="start" type="button">Start voice</button>
+    <p id="status">Idle</p>
+
+    <script>
+      const startButton = document.getElementById("start");
+      const statusEl = document.getElementById("status");
+
+      const setStatus = (message) => {
+        statusEl.textContent = message;
+      };
+
+      startButton.onclick = async () => {
+        startButton.disabled = true;
+        setStatus("Creating session...");
+
+        try {
+          const tokenResponse = await fetch("/token");
+          const tokenPayload = await tokenResponse.json();
+
+          if (!tokenResponse.ok) {
+            throw new Error(tokenPayload.error || "Failed to create realtime session");
+          }
+
+          const token = tokenPayload.value;
+          if (!token) {
+            throw new Error("Realtime client secret response did not include a value");
+          }
+
+          const pc = new RTCPeerConnection();
+          const audio = document.createElement("audio");
+          audio.autoplay = true;
+          document.body.appendChild(audio);
+
+          pc.ontrack = (event) => {
+            audio.srcObject = event.streams[0];
+          };
+
+          setStatus("Requesting microphone access...");
+          const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+          pc.addTrack(mic.getTracks()[0]);
+
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+
+          setStatus("Connecting...");
+          const callResponse = await fetch("https://api.openai.com/v1/realtime/calls", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/sdp",
+            },
+            body: offer.sdp,
+          });
+
+          if (!callResponse.ok) {
+            throw new Error(await callResponse.text());
+          }
+
+          await pc.setRemoteDescription({ type: "answer", sdp: await callResponse.text() });
+          setStatus("Connected. Speak into your microphone.");
+        } catch (error) {
+          console.error(error);
+          startButton.disabled = false;
+          setStatus(error.message || "Failed to start voice session");
+        }
+      };
+    </script>
+  </body>
+</html>
