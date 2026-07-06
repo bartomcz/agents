@@ -3,13 +3,18 @@ set -eu
 
 python3 - <<'PY'
 import os
+import re
 import string
 from pathlib import Path
 
-required = ("HALONET_USERNAME", "HALONET_PASSWORD")
+required = ("HALONET_USERNAME", "HALONET_PASSWORD", "OPENAI_PROJECT_ID")
 missing = [name for name in required if not os.getenv(name)]
 if missing:
     raise SystemExit(f"Missing required environment variable(s): {', '.join(missing)}")
+
+openai_project_id = os.getenv("OPENAI_PROJECT_ID", "").strip()
+if not re.fullmatch(r"proj_[A-Za-z0-9_-]+", openai_project_id):
+    raise SystemExit("OPENAI_PROJECT_ID must look like proj_...")
 
 os.environ.setdefault("ASTERISK_RTP_KEEPALIVE", "5")
 os.environ.setdefault("ASTERISK_RTP_START", "10000")

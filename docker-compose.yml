@@ -7,6 +7,7 @@ services:
       AI_AGENT_URL: http://127.0.0.1:8080
       HALONET_USERNAME: ${HALONET_USERNAME}
       HALONET_PASSWORD: ${HALONET_PASSWORD}
+      OPENAI_PROJECT_ID: ${OPENAI_PROJECT_ID}
       ASTERISK_EXTERNAL_IP: ${ASTERISK_EXTERNAL_IP:-}
       ASTERISK_EXTERNAL_MEDIA_ADDRESS: ${ASTERISK_EXTERNAL_MEDIA_ADDRESS:-}
       ASTERISK_EXTERNAL_SIGNALING_ADDRESS: ${ASTERISK_EXTERNAL_SIGNALING_ADDRESS:-}
@@ -43,4 +44,24 @@ services:
       ASTERISK_SOUNDS_DIR: /var/lib/asterisk/sounds
     volumes:
       - ./asterisk/sounds/ai:/var/lib/asterisk/sounds/ai
+    restart: unless-stopped
+
+  realtime-web:
+    image: node:22-alpine
+    container_name: realtime-web
+    working_dir: /app
+    command: sh -c "npm ci && npm start"
+    ports:
+      - "${REALTIME_WEB_BIND:-127.0.0.1}:${REALTIME_WEB_PORT:-3000}:3000"
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_REALTIME_MODEL: ${OPENAI_REALTIME_MODEL:-gpt-realtime-2}
+      OPENAI_REALTIME_VOICE: ${OPENAI_REALTIME_VOICE:-marin}
+      OPENAI_REALTIME_INSTRUCTIONS: ${OPENAI_REALTIME_INSTRUCTIONS:-Jestes przyjaznym asystentem i mowisz po polsku.}
+      OPENAI_SAFETY_IDENTIFIER: ${OPENAI_SAFETY_IDENTIFIER:-test-user}
+      LOG_WEBHOOK_BODY: ${LOG_WEBHOOK_BODY:-1}
+      REALTIME_WEB_HOST: 0.0.0.0
+      REALTIME_WEB_PORT: 3000
+    volumes:
+      - ./realtime-web:/app
     restart: unless-stopped
