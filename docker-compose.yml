@@ -4,7 +4,6 @@ services:
     container_name: asterisk
     network_mode: host
     environment:
-      AI_AGENT_URL: http://127.0.0.1:8080
       HALONET_USERNAME: ${HALONET_USERNAME}
       HALONET_PASSWORD: ${HALONET_PASSWORD}
       OPENAI_PROJECT_ID: ${OPENAI_PROJECT_ID}
@@ -20,30 +19,7 @@ services:
       - ./asterisk/pjsip.conf.template:/etc/asterisk/pjsip.conf.template:ro
       - ./asterisk/rtp.conf.template:/etc/asterisk/rtp.conf.template:ro
       - ./asterisk/extensions.conf:/etc/asterisk/extensions.conf
-      - ./asterisk/agi-bin:/var/lib/asterisk/agi-bin
-      - ./asterisk/sounds/ai:/var/lib/asterisk/sounds/ai
       - ./asterisk/cdr-csv:/var/log/asterisk/cdr-csv
-    restart: unless-stopped
-
-  ai-agent:
-    build: ./ai-agent
-    container_name: ai-agent
-    ports:
-      - "127.0.0.1:9092:9092"
-    environment:
-      OPENAI_API_KEY: ${OPENAI_API_KEY}
-      OPENAI_REALTIME_MODEL: ${OPENAI_REALTIME_MODEL:-gpt-realtime-2}
-      OPENAI_REALTIME_VOICE: ${OPENAI_REALTIME_VOICE:-marin}
-      INITIAL_GREETING: ${INITIAL_GREETING:-Hello, this is your AI assistant. How can I help?}
-      PLAYBACK_PREBUFFER_MS: ${PLAYBACK_PREBUFFER_MS:-300}
-      DEBUG_AUDIO: ${DEBUG_AUDIO:-1}
-      OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-gpt-4o-mini}
-      OPENAI_TRANSCRIBE_MODEL: ${OPENAI_TRANSCRIBE_MODEL:-gpt-4o-mini-transcribe}
-      OPENAI_TTS_MODEL: ${OPENAI_TTS_MODEL:-gpt-4o-mini-tts}
-      OPENAI_TTS_VOICE: ${OPENAI_TTS_VOICE:-alloy}
-      ASTERISK_SOUNDS_DIR: /var/lib/asterisk/sounds
-    volumes:
-      - ./asterisk/sounds/ai:/var/lib/asterisk/sounds/ai
     restart: unless-stopped
 
   realtime-web:
@@ -55,9 +31,16 @@ services:
       - "${REALTIME_WEB_BIND:-127.0.0.1}:${REALTIME_WEB_PORT:-3000}:3000"
     environment:
       OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPEN_API_WEBHOOK_SECRET: ${OPEN_API_WEBHOOK_SECRET}
       OPENAI_REALTIME_MODEL: ${OPENAI_REALTIME_MODEL:-gpt-realtime-2}
       OPENAI_REALTIME_VOICE: ${OPENAI_REALTIME_VOICE:-marin}
-      OPENAI_REALTIME_INSTRUCTIONS: ${OPENAI_REALTIME_INSTRUCTIONS:-Jestes przyjaznym asystentem i mowisz po polsku.}
+      OPENAI_REALTIME_INSTRUCTIONS: ${OPENAI_REALTIME_INSTRUCTIONS:-Jestes szybkim asystentem telefonicznym i mowisz po polsku. Zacznij odpowiadac jak najszybciej. Odpowiadaj zwiezle, zwykle jednym lub dwoma zdaniami. Jesli potrzebne jest sprawdzenie danych, najpierw krotko potwierdz, a potem uzyj narzedzia.}
+      OPENAI_REALTIME_REASONING_EFFORT: ${OPENAI_REALTIME_REASONING_EFFORT:-low}
+      OPENAI_REALTIME_TURN_DETECTION: ${OPENAI_REALTIME_TURN_DETECTION:-semantic_vad}
+      OPENAI_REALTIME_SEMANTIC_VAD_EAGERNESS: ${OPENAI_REALTIME_SEMANTIC_VAD_EAGERNESS:-high}
+      OPENAI_REALTIME_SERVER_VAD_THRESHOLD: ${OPENAI_REALTIME_SERVER_VAD_THRESHOLD:-0.55}
+      OPENAI_REALTIME_SERVER_VAD_PREFIX_PADDING_MS: ${OPENAI_REALTIME_SERVER_VAD_PREFIX_PADDING_MS:-120}
+      OPENAI_REALTIME_SERVER_VAD_SILENCE_DURATION_MS: ${OPENAI_REALTIME_SERVER_VAD_SILENCE_DURATION_MS:-280}
       OPENAI_SAFETY_IDENTIFIER: ${OPENAI_SAFETY_IDENTIFIER:-test-user}
       LOG_WEBHOOK_BODY: ${LOG_WEBHOOK_BODY:-1}
       REALTIME_WEB_HOST: 0.0.0.0
